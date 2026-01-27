@@ -376,8 +376,11 @@ export const VoterProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    fetchData();
     checkIfWalletIsConnected();
+  }, []);
+
+  useEffect(() => {
+    fetchData();
   }, [currentAccount]);
 
   useEffect(() => {

@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+"use client";
+
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { VoterProvider } from "../context/VoterContext";
+import { VoterProvider, useVoterContext } from "../context/VoterContext";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import LandingPage from "../components/LandingPage";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,10 +17,23 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Decentralized Voting System",
-  description: "Daulat Hussain Architecture Voting dApp",
-};
+function AppLayout({ children }: { children: React.ReactNode }) {
+  const { currentAccount } = useVoterContext();
+
+  if (!currentAccount) {
+    return <LandingPage />;
+  }
+
+  return (
+    <div className="flex">
+      <Sidebar />
+      <div className="flex-1">
+        <Navbar />
+        <main className="p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
 
 export default function RootLayout({
   children,
@@ -29,15 +44,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#0a0b14] text-white min-h-screen`}>
         <VoterProvider>
-          <div className="flex">
-            <Sidebar />
-            <div className="flex-1">
-              <Navbar />
-              <main className="p-8">
-                {children}
-              </main>
-            </div>
-          </div>
+          <AppLayout>{children}</AppLayout>
         </VoterProvider>
       </body>
     </html>
