@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-a4ab331a1320e980881c470d36c7d99f730f3b64",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Voting.sol": "project/contracts/Voting.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Voting.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.20;\r\n\r\ncontract Voting {\r\n    address public admin;\r\n    uint256 public candidateCount;\r\n    uint256 public voterCount;\r\n\r\n    enum VotingStatus { Registering, Started, Ended }\r\n    VotingStatus public currentStatus;\r\n\r\n    struct Candidate {\r\n        uint256 id;\r\n        string name;\r\n        string age;\r\n        string imageURI;\r\n        uint256 voteCount;\r\n        address _address;\r\n    }\r\n\r\n    struct Voter {\r\n        string name;\r\n        address _address;\r\n        uint256 voterID;\r\n        bool isAllowed;\r\n        bool hasVoted;\r\n    }\r\n\r\n    mapping(address => Candidate) public candidates;\r\n    address[] public candidateAddress;\r\n\r\n    mapping(address => Voter) public voters;\r\n    address[] public voterAddress;\r\n\r\n    event CandidateAdded(address indexed candidateAddress, string name, uint256 id);\r\n    event VoterAuthorized(address indexed voterAddress, string name, uint256 id);\r\n    event VoteCast(address indexed voter, address indexed candidate);\r\n\r\n    modifier onlyAdmin() {\r\n        require(msg.sender == admin, \"Only admin can call this\");\r\n        _;\r\n    }\r\n\r\n    modifier inStatus(VotingStatus _status) {\r\n        require(currentStatus == _status, \"Invalid voting status for this action\");\r\n        _;\r\n    }\r\n\r\n    constructor() {\r\n        admin = msg.sender;\r\n        currentStatus = VotingStatus.Registering;\r\n    }\r\n\r\n    function startVoting() public onlyAdmin inStatus(VotingStatus.Registering) {\r\n        currentStatus = VotingStatus.Started;\r\n    }\r\n\r\n    function endVoting() public onlyAdmin inStatus(VotingStatus.Started) {\r\n        currentStatus = VotingStatus.Ended;\r\n    }\r\n\r\n    function resetElection() public onlyAdmin {\r\n        currentStatus = VotingStatus.Registering;\r\n    }\r\n\r\n    function addCandidate(\r\n        address _address,\r\n        string memory _name,\r\n        string memory _age,\r\n        string memory _imageURI\r\n    ) public onlyAdmin inStatus(VotingStatus.Registering) {\r\n        candidateCount++;\r\n        candidates[_address] = Candidate(\r\n            candidateCount,\r\n            _name,\r\n            _age,\r\n            _imageURI,\r\n            0,\r\n            _address\r\n        );\r\n        candidateAddress.push(_address);\r\n        emit CandidateAdded(_address, _name, candidateCount);\r\n    }\r\n\r\n    function authorizeVoter(\r\n        address _address,\r\n        string memory _name\r\n    ) public onlyAdmin {\r\n        voterCount++;\r\n        voters[_address] = Voter(\r\n            _name,\r\n            _address,\r\n            voterCount,\r\n            true,\r\n            false\r\n        );\r\n        voterAddress.push(_address);\r\n        emit VoterAuthorized(_address, _name, voterCount);\r\n    }\r\n\r\n    function castVote(address _candidateAddress) public inStatus(VotingStatus.Started) {\r\n        Voter storage voter = voters[msg.sender];\r\n        require(voter.isAllowed, \"You are not authorized to vote\");\r\n        require(!voter.hasVoted, \"You have already voted\");\r\n        require(candidates[_candidateAddress].id != 0, \"Candidate does not exist\");\r\n\r\n        voter.hasVoted = true;\r\n        candidates[_candidateAddress].voteCount++;\r\n        emit VoteCast(msg.sender, _candidateAddress);\r\n    }\r\n\r\n    function getCandidateList() public view returns (address[] memory) {\r\n        return candidateAddress;\r\n    }\r\n\r\n    function getVoterList() public view returns (address[] memory) {\r\n        return voterAddress;\r\n    }\r\n\r\n    function getAllCandidates() public view returns (Candidate[] memory) {\r\n        Candidate[] memory items = new Candidate[](candidateAddress.length);\r\n        for (uint i = 0; i < candidateAddress.length; i++) {\r\n            Candidate storage currentItem = candidates[candidateAddress[i]];\r\n            items[i] = currentItem;\r\n            // Only admin can see vote counts\r\n            if (msg.sender != admin) {\r\n                items[i].voteCount = 0;\r\n            }\r\n        }\r\n        return items;\r\n    }\r\n\r\n    function getAllVoters() public view returns (Voter[] memory) {\r\n        Voter[] memory items = new Voter[](voterAddress.length);\r\n        for (uint i = 0; i < voterAddress.length; i++) {\r\n            items[i] = voters[voterAddress[i]];\r\n        }\r\n        return items;\r\n    }\r\n}"
+      }
+    }
+  }
+}
